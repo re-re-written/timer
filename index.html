@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Study Progress Tracker</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0e0e10;
+      --surface-hover: #18181b;
+      --border: #27272a;
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --accent: #3b82f6;
+      --accent-bg: rgba(59, 130, 246, 0.14);
+      --accent-text: #60a5fa;
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px 100px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header Section */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .blocks-badge {
+      background-color: var(--accent-bg);
+      color: var(--accent-text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.2s ease;
+    }
+
+    .blocks-badge.complete {
+      background-color: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background-color: #1f1f23;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #60a5fa);
+      border-radius: 999px;
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    }
+
+    .progress-fill.complete {
+      background: linear-gradient(90deg, #16a34a, #4ade80);
+    }
+
+    /* Minutes Counter */
+    .minutes-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 18px;
+    }
+
+    .minutes-display {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .minutes-display span {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .percent-label {
+      font-size: 13px;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Add Task Form */
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .input-title {
+      flex: 1;
+      min-width: 0;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-title::placeholder {
+      color: var(--text-dim);
+    }
+
+    .input-title:focus,
+    .input-mins:focus {
+      border-color: var(--accent);
+    }
+
+    .input-mins {
+      width: 78px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 10px;
+      color: var(--text-main);
+      font-size: 14px;
+      text-align: center;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-mins::placeholder {
+      color: var(--text-dim);
+    }
+
+    /* Remove number input arrows */
+    .input-mins::-webkit-outer-spin-button,
+    .input-mins::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .input-mins[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .btn-add {
+      background-color: var(--accent-bg);
+      color: var(--accent-text);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 10px;
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-add:hover {
+      background-color: rgba(59, 130, 246, 0.24);
+    }
+
+    .btn-add:active {
+      transform: scale(0.97);
+    }
+
+    /* Task List */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease;
+    }
+
+    .task-item:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .circle-check {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      border: 1.75px solid #52525b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .circle-check svg {
+      width: 12px;
+      height: 12px;
+      stroke: #000000;
+      stroke-width: 3;
+      fill: none;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: all 0.18s ease;
+    }
+
+    .task-item.completed .circle-check {
+      background-color: var(--accent-text);
+      border-color: var(--accent-text);
+    }
+
+    .task-item.completed .circle-check svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .task-text {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 15px;
+      line-height: 1.35;
+      min-width: 0;
+    }
+
+    .task-name {
+      color: var(--text-main);
+      transition: color 0.2s ease;
+      word-break: break-word;
+    }
+
+    .task-duration {
+      color: var(--text-muted);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .task-item.completed .task-name {
+      color: var(--text-dim);
+      text-decoration: line-through;
+    }
+
+    .task-item.completed .task-duration {
+      color: #52525b;
+    }
+
+    /* Delete Button */
+    .btn-delete {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-left: 8px;
+      opacity: 0.65;
+      transition: all 0.15s ease;
+    }
+
+    @media (hover: hover) {
+      .btn-delete {
+        opacity: 0;
+      }
+      .task-item:hover .btn-delete,
+      .btn-delete:focus {
+        opacity: 1;
+      }
+    }
+
+    .btn-delete:hover {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      opacity: 1;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-dim);
+      font-size: 14px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      margin-top: 4px;
+    }
+
+    /* Footer Controls */
+    .footer-controls {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid #18181b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-footer {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-footer:hover {
+      color: var(--text-main);
+      background-color: var(--surface-hover);
+      border-color: var(--border);
+    }
+
+    .btn-footer.confirming {
+      color: #fca5a5;
+      background-color: var(--danger-bg);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    /* Mobile Touch Optimizations */
+    @media (max-width: 480px) {
+      body {
+        padding: 16px 14px 90px;
+      }
+
+      .minutes-display {
+        font-size: 25px;
+      }
+
+      .task-item {
+        padding: 11px 6px;
+      }
+
+      .input-mins {
+        width: 68px;
+        padding: 10px 6px;
+      }
+
+      .btn-add {
+        padding: 0 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="header-top">
+      <span class="title">Study progress</span>
+      <span class="blocks-badge" id="blocksBadge">0/0 blocks</span>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="minutes-row">
+      <div class="minutes-display" id="minutesDisplay">0 / 0 min</div>
+      <div class="percent-label" id="percentLabel">0%</div>
+    </div>
+
+    <form class="add-form" id="addForm">
+      <input
+        type="text"
+        id="taskTitleInput"
+        class="input-title"
+        placeholder="Add study block (e.g. Three-phase rectifier)"
+        autocomplete="off"
+        required
+      />
+      <input
+        type="number"
+        id="taskMinsInput"
+        class="input-mins"
+        placeholder="min"
+        min="1"
+        max="999"
+        inputmode="numeric"
+        required
+      />
+      <button type="submit" class="btn-add">+ Add</button>
+    </form>
+
+    <ul class="task-list" id="taskList"></ul>
+
+    <div class="footer-controls">
+      <button type="button" class="btn-footer" id="resetBtn">Reset tracker</button>
+      <button type="button" class="btn-footer" id="clearAllBtn">Clear all tasks</button>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "study_progress_tracker_v1";
+
+    const DEFAULT_TASKS = [
+      { id: 1, title: "Half-wave R", minutes: 15, completed: false },
+      { id: 2, title: "Full-bridge R", minutes: 10, completed: false },
+      { id: 3, title: "Half-wave RL", minutes: 20, completed: false },
+      { id: 4, title: "Full-bridge RL", minutes: 15, completed: false },
+      { id: 5, title: "Half-wave RC", minutes: 20, completed: false },
+      { id: 6, title: "Full-bridge RC", minutes: 15, completed: false },
+      { id: 7, title: "Half-wave RLE", minutes: 25, completed: false },
+      { id: 8, title: "Full-bridge RLE", minutes: 20, completed: false },
+      { id: 9, title: "R waveforms", minutes: 10, completed: false },
+      { id: 10, title: "RL waveforms", minutes: 12, completed: false },
+      { id: 11, title: "RC waveforms", minutes: 12, completed: false },
+      { id: 12, title: "RLE waveforms", minutes: 16, completed: false },
+      { id: 13, title: "Numericals — R", minutes: 15, completed: false },
+      { id: 14, title: "Numericals — RL", minutes: 20, completed: false },
+      { id: 15, title: "Numericals — RC", minutes: 20, completed: false },
+      { id: 16, title: "Numericals — RLE", minutes: 30, completed: false },
+      { id: 17, title: "Mixed numerical review", minutes: 5, completed: false }
+    ];
+
+    let tasks = loadTasks();
+    let resetConfirmTimer = null;
+    let clearConfirmTimer = null;
+
+    const blocksBadge = document.getElementById("blocksBadge");
+    const progressFill = document.getElementById("progressFill");
+    const minutesDisplay = document.getElementById("minutesDisplay");
+    const percentLabel = document.getElementById("percentLabel");
+    const taskList = document.getElementById("taskList");
+    const addForm = document.getElementById("addForm");
+    const taskTitleInput = document.getElementById("taskTitleInput");
+    const taskMinsInput = document.getElementById("taskMinsInput");
+    const resetBtn = document.getElementById("resetBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    function loadTasks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        console.warn("Could not read localStorage:", e);
+      }
+      return DEFAULT_TASKS.map(t => ({ ...t }));
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (e) {
+        console.warn("Could not save to localStorage:", e);
+      }
+    }
+
+    function render() {
+      const totalBlocks = tasks.length;
+      const completedBlocks = tasks.filter(t => t.completed).length;
+      const totalMinutes = tasks.reduce((sum, t) => sum + t.minutes, 0);
+      const completedMinutes = tasks
+        .filter(t => t.completed)
+        .reduce((sum, t) => sum + t.minutes, 0);
+
+      const pct = totalMinutes > 0
+        ? Math.round((completedMinutes / totalMinutes) * 100)
+        : 0;
+      const allDone = totalBlocks > 0 && completedBlocks === totalBlocks;
+
+      blocksBadge.textContent = `${completedBlocks}/${totalBlocks} blocks`;
+      blocksBadge.classList.toggle("complete", allDone);
+
+      progressFill.style.width = `${pct}%`;
+      progressFill.classList.toggle("complete", allDone);
+
+      minutesDisplay.innerHTML = `${completedMinutes} <span>/ ${totalMinutes} min</span>`;
+      percentLabel.textContent = `${pct}%`;
+
+      taskList.innerHTML = "";
+
+      if (tasks.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No study blocks yet. Add a topic and duration above to get started.";
+        taskList.appendChild(empty);
+        return;
+      }
+
+      tasks.forEach(task => {
+        const li = document.createElement("li");
+        li.className = `task-item${task.completed ? " completed" : ""}`;
+
+        const left = document.createElement("div");
+        left.className = "task-left";
+
+        const check = document.createElement("div");
+        check.className = "circle-check";
+        check.innerHTML = `
+          <svg viewBox="0 0 16 16">
+            <polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline>
+          </svg>
+        `;
+
+        const textWrap = document.createElement("div");
+        textWrap.className = "task-text";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "task-name";
+        nameSpan.textContent = task.title;
+
+        const durSpan = document.createElement("span");
+        durSpan.className = "task-duration";
+        durSpan.textContent = `${task.minutes} min`;
+
+        textWrap.appendChild(nameSpan);
+        textWrap.appendChild(durSpan);
+
+        left.appendChild(check);
+        left.appendChild(textWrap);
+
+        left.addEventListener("click", () => toggleTask(task.id));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-delete";
+        delBtn.title = "Remove block";
+        delBtn.setAttribute("aria-label", `Remove ${task.title}`);
+        delBtn.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        `;
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removeTask(task.id);
+        });
+
+        li.appendChild(left);
+        li.appendChild(delBtn);
+        taskList.appendChild(li);
+      });
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(t =>
+        t.id === id ? { ...t, completed: !t.completed } : t
+      );
+      saveTasks();
+      render();
+    }
+
+    function addTask(title, minutes) {
+      const cleanTitle = title.trim();
+      const mins = parseInt(minutes, 10);
+      if (!cleanTitle || isNaN(mins) || mins <= 0) return;
+
+      tasks.push({
+        id: Date.now() + Math.random(),
+        title: cleanTitle,
+        minutes: mins,
+        completed: false
+      });
+      saveTasks();
+      render();
+    }
+
+    function removeTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks();
+      render();
+    }
+
+    addForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      addTask(taskTitleInput.value, taskMinsInput.value);
+      taskTitleInput.value = "";
+      taskMinsInput.value = "";
+      taskTitleInput.focus();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (!resetBtn.classList.contains("confirming")) {
+        resetBtn.classList.add("confirming");
+        resetBtn.textContent = "Tap again to uncheck all";
+        clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = setTimeout(() => {
+          resetBtn.classList.remove("confirming");
+          resetBtn.textContent = "Reset tracker";
+        }, 3000);
+        return;
+      }
+
+      clearTimeout(resetConfirmTimer);
+      resetBtn.classList.remove("confirming");
+      resetBtn.textContent = "Reset tracker";
+      tasks = tasks.map(t => ({ ...t, completed: false }));
+      saveTasks();
+      render();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (!clearAllBtn.classList.contains("confirming")) {
+        clearAllBtn.classList.add("confirming");
+        clearAllBtn.textContent = "Tap again to delete all";
+        clearTimeout(clearConfirmTimer);
+        clearConfirmTimer = setTimeout(() => {
+          clearAllBtn.classList.remove("confirming");
+          clearAllBtn.textContent = "Clear all tasks";
+        }, 3000);
+        return;
+      }
+
+      clearTimeout(clearConfirmTimer);
+      clearAllBtn.classList.remove("confirming");
+      clearAllBtn.textContent = "Clear all tasks";
+      tasks = [];
+      saveTasks();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
